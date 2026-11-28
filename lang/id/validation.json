@@ -1,0 +1,9 @@
+{
+  "required": "Kolom :attribute wajib diisi.",
+  "min": {
+    "string": ":attribute minimal :min karakter."
+  },
+  "attributes": {
+    "email": "alamat email"
+  }
+}

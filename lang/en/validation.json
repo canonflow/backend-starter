@@ -1,0 +1,9 @@
+{
+  "required": "The :attribute field is required.",
+  "min": {
+    "string": "The :attribute must be at least :min characters."
+  },
+  "attributes": {
+    "email": "email address."
+  }
+}
