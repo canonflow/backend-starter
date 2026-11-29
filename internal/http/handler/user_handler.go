@@ -147,18 +147,27 @@ func (h *UserHandler) SignOut(ctx fiber.Ctx) error {
 func (h *UserHandler) Me(ctx fiber.Ctx) error {
 	ctxWrapper := appContext.NewFiberContextWrapper(ctx)
 	logger := appContext.LoggerFromContext(ctx.Context())
+	trans := appContext.TranslatorFromContext(ctx.Context())
 
 	userId, ok := appContext.GetLocal[int](ctxWrapper, appVars.JWTUserIDKey)
 
 	if !ok {
 		return ctx.Status(fiber.StatusUnauthorized).
-			JSON(response.Error("UNAUTHORIZED_ACCESS", "Unauthorized", "-"))
+			JSON(response.Error(
+				"UNAUTHORIZED_ACCESS",
+				trans.Get("general.errors.401"),
+				"-"),
+			)
 	}
 
 	user, err := h.UserUsecase.FindBy(ctx.Context(), "id", userId, false)
 	if err != nil {
 		return ctx.Status(fiber.StatusUnauthorized).
-			JSON(response.Error("UNAUTHORIZED_ACCESS", "Unauthorized", "-"))
+			JSON(response.Error(
+				"UNAUTHORIZED_ACCESS",
+				trans.Get("general.errors.401"),
+				"-"),
+			)
 	}
 
 	logger.Info(LogPrefixSignUp+" Parsing user information from token",

@@ -13,34 +13,55 @@ import (
 func AuthMiddleware(jwtSecret string) fiber.Handler {
 	return func(ctx fiber.Ctx) error {
 		ctxWrapper := appContext.NewFiberContextWrapper(ctx)
+		trans := appContext.TranslatorFromContext(ctx.Context())
 
 		token, err := ctxWrapper.GetToken()
 
 		if err != nil || token == "" {
 			return ctx.Status(fiber.StatusUnauthorized).
-				JSON(response.Error("UNAUTHORIZED_ACCESS", "Unauthorized", "-"))
+				JSON(response.Error(
+					"UNAUTHORIZED_ACCESS",
+					trans.Get("general.errors.401"),
+					"-"),
+				)
 		}
 
 		claims, err := pkg.ParseToken(token, jwtSecret)
 		if err != nil {
 			if errors.Is(err, pkg.ErrTokenExpired) {
 				return ctx.Status(fiber.StatusUnauthorized).
-					JSON(response.Error("TOKEN_EXPIRED", "Session expired, please log in again", "-"))
+					JSON(response.Error(
+						"TOKEN_EXPIRED",
+						trans.Get("auth.token_expired"),
+						"-"),
+					)
 			}
 			return ctx.Status(fiber.StatusUnauthorized).
-				JSON(response.Error("UNAUTHORIZED_ACCESS", "Unauthorized", "-"))
+				JSON(response.Error(
+					"UNAUTHORIZED_ACCESS",
+					trans.Get("general.errors.401"),
+					"-"),
+				)
 		}
 
 		userID, err := pkg.GetUserIDFromClaims(claims)
 		if err != nil {
 			return ctx.Status(fiber.StatusUnauthorized).
-				JSON(response.Error("UNAUTHORIZED_ACCESS", "Unauthorized", "-"))
+				JSON(response.Error(
+					"UNAUTHORIZED_ACCESS",
+					trans.Get("general.errors.401"),
+					"-"),
+				)
 		}
 
 		email, err := pkg.GetEmailFromClaims(claims)
 		if err != nil {
 			return ctx.Status(fiber.StatusUnauthorized).
-				JSON(response.Error("UNAUTHORIZED_ACCESS", "Unauthorized", "-"))
+				JSON(response.Error(
+					"UNAUTHORIZED_ACCESS",
+					trans.Get("general.errors.401"),
+					"-"),
+				)
 		}
 
 		// Make user info available to downstream handlers

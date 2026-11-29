@@ -1,0 +1,6 @@
+{
+  "errors": {
+    "401": "Tidak Ada Otorisasi",
+    "500": "Terjadi Kesalahan Server"
+  }
+}

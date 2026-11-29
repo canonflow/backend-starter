@@ -29,6 +29,7 @@ const (
 	AppLocale
 	AppFallbackLocale
 
+	FiberPreforkEnabled
 	BcryptCost
 
 	DBDriver
@@ -77,7 +78,8 @@ type config struct {
 	AppLocale         string
 	AppFallbackLocale string
 
-	BcryptCost int
+	FiberPreforkEnabled bool
+	BcryptCost          int
 
 	DBDriver   string
 	DBHost     string
@@ -134,6 +136,11 @@ func loadConfig() {
 		cfg.AppHost = os.Getenv("APP_HOST")
 		cfg.AppKey = os.Getenv("APP_KEY")
 		cfg.LogLevel = os.Getenv("LOG_LEVEL")
+		cfg.CORSAllowCredentials = helpers.Parser(
+			strconv.ParseBool,
+			os.Getenv("FIBER_PREFORK_ENALBED"),
+			false,
+		)
 		cfg.BcryptCost = helpers.Parser(
 			strconv.Atoi,
 			os.Getenv("BCRYPT_COST"),
@@ -242,6 +249,8 @@ func (c *config) get(key ConfigKey) any {
 		return c.AppLocale
 	case AppFallbackLocale:
 		return c.AppFallbackLocale
+	case FiberPreforkEnabled:
+		return c.FiberPreforkEnabled
 	case BcryptCost:
 		return c.BcryptCost
 	case DBDriver:

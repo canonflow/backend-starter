@@ -57,7 +57,7 @@ func main() {
 
 	go func() {
 		if err := fiberApp.Listen(appHost+":"+appPort, fiber.ListenConfig{
-			EnablePrefork: true,
+			EnablePrefork: config.Get[bool](config.FiberPreforkEnabled),
 		}); err != nil {
 			if !fiber.IsChild() {
 				appContext.GetLogger().Error("Server Error",
