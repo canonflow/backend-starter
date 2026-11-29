@@ -10,8 +10,8 @@ import (
 	appVars "github.com/canonflow/backend-starter/internal/app/vars"
 	"github.com/canonflow/backend-starter/internal/config"
 	"github.com/canonflow/backend-starter/internal/domain/user/dto"
+	"github.com/canonflow/backend-starter/internal/domain/user/model"
 	usecase "github.com/canonflow/backend-starter/internal/domain/user/usecase"
-	"github.com/canonflow/backend-starter/pkg/response"
 	"github.com/gofiber/fiber/v3"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -51,6 +51,7 @@ func (h *UserHandler) SignUp(ctx fiber.Ctx) error {
 	if err := ctx.Bind().Body(&userDto); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
+
 	facade.LogInfo(ctx.Context(), LogPrefixSignUp+" Request payload parsed successfully",
 		zap.String("email", userDto.Email),
 	)
@@ -58,12 +59,14 @@ func (h *UserHandler) SignUp(ctx fiber.Ctx) error {
 	// Check the email
 	_, err := h.UserUsecase.FindBy(ctx.Context(), "email", userDto.Email, false)
 	if err == nil {
-		return ctx.Status(fiber.StatusBadRequest).
-			JSON(response.Error(
+		return facade.BuildResponse[any]().
+			WithStatus(fiber.StatusBadGateway).
+			WithError(
 				ErrCodeSignUpEmail,
 				facade.Trans(ctx.Context(), "auth.email_taken"),
 				"email",
-			))
+			).
+			JSON(ctx)
 	}
 
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -71,12 +74,14 @@ func (h *UserHandler) SignUp(ctx fiber.Ctx) error {
 			zap.String("email", userDto.Email),
 			zap.Error(err),
 		)
-		return ctx.Status(fiber.StatusInternalServerError).
-			JSON(response.Error(
+
+		return facade.BuildResponse[any]().
+			WithStatus(fiber.StatusInternalServerError).
+			WithError(
 				"INTERNAL_SERVER_ERROR",
 				facade.Trans(ctx.Context(), "general.errors.general"),
 				"-",
-			))
+			).JSON(ctx)
 	}
 
 	facade.LogInfo(ctx.Context(), LogPrefixSignUp+" Creating user...",
@@ -89,11 +94,10 @@ func (h *UserHandler) SignUp(ctx fiber.Ctx) error {
 		return err
 	}
 
-	return ctx.Status(fiber.StatusCreated).
-		JSON(response.Success(
-			user,
-			nil,
-		))
+	return facade.BuildResponse[model.User]().
+		WithStatus(fiber.StatusCreated).
+		WithData(user).
+		JSON(ctx)
 }
 
 func (h *UserHandler) SignIn(ctx fiber.Ctx) error {
@@ -106,26 +110,26 @@ func (h *UserHandler) SignIn(ctx fiber.Ctx) error {
 	// Find by Email
 	user, err := h.UserUsecase.FindBy(ctx.Context(), "email", userDto.Email, false)
 	if err != nil {
-		return ctx.Status(fiber.StatusNotFound).
-			JSON(
-				response.Error(
-					ErrCodeSignInPassword,
-					facade.Trans(ctx.Context(), "general.errors.400"),
-					"credentials",
-				),
-			)
+		return facade.BuildResponse[any]().
+			WithStatus(fiber.StatusNotFound).
+			WithError(
+				ErrCodeSignInPassword,
+				facade.Trans(ctx.Context(), "general.errors.400"),
+				"credentials",
+			).
+			JSON(ctx)
 	}
 
 	// Check Password
 	if !h.UserUsecase.Authenticate(user, userDto.Password) {
-		return ctx.Status(fiber.StatusNotFound).
-			JSON(
-				response.Error(
-					ErrCodeSignInPassword,
-					facade.Trans(ctx.Context(), "general.errors.400"),
-					"credentials",
-				),
-			)
+		return facade.BuildResponse[any]().
+			WithStatus(fiber.StatusNotFound).
+			WithError(
+				ErrCodeSignInPassword,
+				facade.Trans(ctx.Context(), "general.errors.400"),
+				"credentials",
+			).
+			JSON(ctx)
 	}
 
 	// Create Access Token
@@ -137,25 +141,27 @@ func (h *UserHandler) SignIn(ctx fiber.Ctx) error {
 		config.Get[uint](config.JWTDurationInMinute),
 	)
 	if err != nil {
-		return ctx.Status(fiber.StatusInternalServerError).
-			JSON(
-				response.Error(
-					ErrCodeSignInAccessToken,
-					facade.Trans(ctx.Context(), "general.errors.500"),
-					"-",
-				),
-			)
+		return facade.BuildResponse[any]().
+			WithStatus(fiber.StatusInternalServerError).
+			WithError(
+				ErrCodeSignInAccessToken,
+				facade.Trans(ctx.Context(), "general.errors.500"),
+				"-",
+			).
+			JSON(ctx)
 	}
 
 	// Set Access Token to HTTP-Only Cookie
 	wrapper := appContext.NewFiberContextWrapper(ctx)
 	wrapper.SetToken(tokenString, config.Get[uint](config.JWTDurationInMinute))
 
-	return ctx.Status(fiber.StatusOK).
-		JSON(response.Success(
-			user,
-			nil,
-		))
+	// Assign the access token
+	user.AccessToken = tokenString
+
+	return facade.BuildResponse[*model.User]().
+		WithStatus(fiber.StatusOK).
+		WithData(user).
+		JSON(ctx)
 }
 
 func (h *UserHandler) SignOut(ctx fiber.Ctx) error {
@@ -163,78 +169,82 @@ func (h *UserHandler) SignOut(ctx fiber.Ctx) error {
 
 	ctxWrapper.DeleteToken()
 
-	return ctx.Status(fiber.StatusOK).
-		JSON(response.Success(
-			"success",
-			nil,
-		))
+	return facade.BuildResponse[string]().
+		WithStatus(fiber.StatusOK).
+		WithData("success").
+		JSON(ctx)
 }
 
 func (h *UserHandler) Me(ctx fiber.Ctx) error {
 	ctxWrapper := appContext.NewFiberContextWrapper(ctx)
-	logger := appContext.LoggerFromContext(ctx.Context())
 
 	userId, ok := appContext.GetLocal[int](ctxWrapper, appVars.JWTUserIDKey)
 
 	if !ok {
-		return ctx.Status(fiber.StatusUnauthorized).
-			JSON(response.Error(
+		return facade.BuildResponse[any]().
+			WithStatus(fiber.StatusUnauthorized).
+			WithError(
 				"UNAUTHORIZED_ACCESS",
 				facade.Trans(ctx.Context(), "general.errors.401"),
-				"-"),
-			)
+				"-",
+			).
+			JSON(ctx)
 	}
 
 	user, err := h.UserUsecase.FindBy(ctx.Context(), "id", userId, false)
 	if err != nil {
-		return ctx.Status(fiber.StatusUnauthorized).
-			JSON(response.Error(
+		return facade.BuildResponse[any]().
+			WithStatus(fiber.StatusUnauthorized).
+			WithError(
 				"UNAUTHORIZED_ACCESS",
 				facade.Trans(ctx.Context(), "general.errors.401"),
-				"-"),
-			)
+				"-",
+			).
+			JSON(ctx)
 	}
 
-	logger.Info(LogPrefixSignUp+" Parsing user information from token",
+	facade.LogInfo(ctx.Context(), LogPrefixSignUp+" Parsing user information from token",
 		zap.Int("id", userId),
 	)
 
-	return ctx.Status(fiber.StatusOK).
-		JSON(response.Success(
-			user,
-			nil,
-		))
+	return facade.BuildResponse[*model.User]().
+		WithStatus(fiber.StatusOK).
+		WithData(user).
+		JSON(ctx)
 }
 
 func (h *UserHandler) GetPermission(ctx fiber.Ctx) error {
 	ctxWrapper := appContext.NewFiberContextWrapper(ctx)
-	logger := appContext.LoggerFromContext(ctx.Context())
 
 	userId, ok := appContext.GetLocal[int](ctxWrapper, appVars.JWTUserIDKey)
 
 	if !ok {
-		return ctx.Status(fiber.StatusUnauthorized).
-			JSON(response.Error(
+		return facade.BuildResponse[any]().
+			WithStatus(fiber.StatusUnauthorized).
+			WithError(
 				"UNAUTHORIZED_ACCESS",
 				facade.Trans(ctx.Context(), "general.errors.401"),
-				"-"),
-			)
+				"-",
+			).
+			JSON(ctx)
 	}
 
 	permissions, err := h.PermissionAccess.GetUserPermissions(ctx.Context(), userId)
 	if err != nil {
-		logger.Info(LogPrefixGetPermission + fmt.Sprintf(" Error while getting permissions: %v\n", err.Error()))
-		return ctx.Status(fiber.StatusInternalServerError).
-			JSON(response.Error(
+		facade.LogInfo(ctx.Context(), LogPrefixGetPermission+fmt.Sprintf(" Error while getting permissions: %v\n", err.Error()))
+
+		return facade.BuildResponse[any]().
+			WithStatus(fiber.StatusInternalServerError).
+			WithError(
 				ErrCodeGetPermission,
 				facade.Trans(ctx.Context(), "general.errors.500"),
-				"-"),
-			)
+				"-",
+			).
+			JSON(ctx)
 	}
 
-	return ctx.Status(fiber.StatusOK).
-		JSON(response.Success(
-			permissions,
-			nil,
-		))
+	return facade.BuildResponse[[]string]().
+		WithStatus(fiber.StatusOK).
+		WithData(permissions).
+		JSON(ctx)
 }
