@@ -21,10 +21,13 @@ type (
 )
 
 const (
-	AppEnv ConfigKey = iota
+	AppName ConfigKey = iota
+	AppEnv
 	AppHost
 	AppPort
 	AppKey
+	AppLocale
+	AppFallbackLocale
 
 	BcryptCost
 
@@ -66,10 +69,13 @@ const (
 var cfg *config
 
 type config struct {
-	AppEnv  string
-	AppHost string
-	AppPort string
-	AppKey  string
+	AppName           string
+	AppEnv            string
+	AppHost           string
+	AppPort           string
+	AppKey            string
+	AppLocale         string
+	AppFallbackLocale string
 
 	BcryptCost int
 
@@ -122,6 +128,7 @@ func loadConfig() {
 		cfg = &config{}
 
 		// App Config
+		cfg.AppName = os.Getenv("APP_NAME")
 		cfg.AppEnv = os.Getenv("APP_ENV")
 		cfg.AppPort = os.Getenv("APP_PORT")
 		cfg.AppHost = os.Getenv("APP_HOST")
@@ -132,6 +139,10 @@ func loadConfig() {
 			os.Getenv("BCRYPT_COST"),
 			10,
 		)
+
+		// Locale
+		cfg.AppFallbackLocale = helpers.GetDefault(os.Getenv("APP_FALLBACK_LOCALE"), "en")
+		cfg.AppLocale = os.Getenv("APP_LOCALE")
 
 		// Database
 		cfg.DBDriver = os.Getenv("DB_DRIVER")
@@ -217,6 +228,8 @@ func loadConfig() {
 
 func (c *config) get(key ConfigKey) any {
 	switch key {
+	case AppName:
+		return c.AppName
 	case AppEnv:
 		return c.AppEnv
 	case AppHost:
@@ -225,6 +238,10 @@ func (c *config) get(key ConfigKey) any {
 		return c.AppPort
 	case AppKey:
 		return c.AppKey
+	case AppLocale:
+		return c.AppLocale
+	case AppFallbackLocale:
+		return c.AppFallbackLocale
 	case BcryptCost:
 		return c.BcryptCost
 	case DBDriver:

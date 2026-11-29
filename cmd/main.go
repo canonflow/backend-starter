@@ -13,6 +13,7 @@ import (
 	appContext "github.com/canonflow/backend-starter/internal/app/context"
 	"github.com/canonflow/backend-starter/internal/config"
 	_ "github.com/canonflow/backend-starter/internal/config"
+	"github.com/canonflow/backend-starter/lang"
 	"github.com/gofiber/fiber/v3"
 	"go.uber.org/zap"
 )
@@ -32,10 +33,21 @@ func main() {
 
 	appHost := config.Get[string](config.AppHost)
 	appPort := config.Get[string](config.AppPort)
+
+	// Load Language(s)
+	bundle, err := lang.New(config.Get[string](config.AppFallbackLocale))
+	if err != nil {
+		appContext.GetLogger().Error("Server Error",
+			zap.String("__context__", "__main__"),
+			zap.String("error", err.Error()),
+		)
+	}
+
 	app.Bootstrap(&app.BootstrapConfig{
-		DB:    db,
-		App:   fiberApp,
-		Redis: redisClient,
+		DB:     db,
+		App:    fiberApp,
+		Redis:  redisClient,
+		Bundle: bundle,
 	})
 
 	// Print All Routes
@@ -48,7 +60,10 @@ func main() {
 			EnablePrefork: true,
 		}); err != nil {
 			if !fiber.IsChild() {
-				appContext.GetLogger().Info("Server Error", zap.String("error", err.Error()))
+				appContext.GetLogger().Error("Server Error",
+					zap.String("__context__", "__main__"),
+					zap.String("error", err.Error()),
+				)
 			}
 		}
 	}()
@@ -59,17 +74,25 @@ func main() {
 	<-quit
 
 	if !fiber.IsChild() {
-		appContext.GetLogger().Info("Shutting down server...")
+		appContext.GetLogger().Info("Server Error",
+			zap.String("__context__", "__main__"),
+			zap.String("error", err.Error()),
+		)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	if err := fiberApp.ShutdownWithContext(ctx); err != nil {
-		appContext.GetLogger().Fatal("Forced Shutdown!!!", zap.String("error", err.Error()))
+		appContext.GetLogger().Fatal("Forced Shutdown!!!",
+			zap.String("__context__", "__main__"),
+			zap.String("error", err.Error()),
+		)
 	}
 
 	if !fiber.IsChild() {
-		appContext.GetLogger().Info("Server exited gracefully")
+		appContext.GetLogger().Info("Server exited gracefully",
+			zap.String("__context__", "__main__"),
+		)
 	}
 }

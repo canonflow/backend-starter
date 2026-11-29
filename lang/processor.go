@@ -106,15 +106,19 @@ func (b *Bundle) Locale(locale string) *Translator {
 
 // Get is the equivalent of Laravel's __() / trans().
 func (t *Translator) Get(key string, replace ...Replace) string {
-	text, ok := t.bundle.data[t.locale][key]
+	text := key // default when there is no translator or no translation
 
-	// Try from the fallback lang
-	if !ok {
-		text, ok = t.bundle.data[t.bundle.fallback][key]
-	}
+	if t != nil && t.bundle != nil {
+		var ok bool
+		text, ok = t.bundle.data[t.locale][key]
 
-	if !ok {
-		text = key
+		if !ok {
+			text, ok = t.bundle.data[t.bundle.fallback][key]
+		}
+
+		if !ok {
+			text = key
+		}
 	}
 
 	if len(replace) > 0 {
@@ -141,6 +145,13 @@ func (t *Translator) Choice(key string, count int, replace ...Replace) string {
 	}
 
 	return applyReplace(strings.TrimSpace(parts[idx]), r)
+}
+
+func (t *Translator) CurrentLocale() string {
+	if t.locale == "" {
+		return t.bundle.fallback
+	}
+	return t.locale
 }
 
 func applyReplace(text string, r Replace) string {

@@ -3,11 +3,27 @@ package context
 import (
 	"context"
 
+	"github.com/canonflow/backend-starter/lang"
 	"github.com/canonflow/backend-starter/pkg/helpers"
 	"go.uber.org/zap"
 )
 
-type loggerKey struct{}
+type (
+	loggerKey struct{}
+	localeKey struct{}
+)
+
+func WithLocale(ctx context.Context, bundle *lang.Bundle, locale string) context.Context {
+	translator := bundle.Locale(locale)
+
+	return context.WithValue(ctx, localeKey{}, translator)
+}
+
+func TranslatorFromContext(ctx context.Context) *lang.Translator {
+	t, _ := ctx.Value(localeKey{}).(*lang.Translator)
+
+	return t // nil is safe: t.Get("x") returns "x"
+}
 
 func WithLogger(ctx context.Context) context.Context {
 	lg := GetLogger().With(

@@ -8,6 +8,7 @@ import (
 	"github.com/canonflow/backend-starter/internal/http/delivery"
 	"github.com/canonflow/backend-starter/internal/http/handler"
 	"github.com/canonflow/backend-starter/internal/http/middleware"
+	"github.com/canonflow/backend-starter/lang"
 
 	"github.com/gofiber/fiber/v3"
 	fiberredis "github.com/gofiber/storage/redis/v3"
@@ -16,9 +17,10 @@ import (
 )
 
 type BootstrapConfig struct {
-	DB    *gorm.DB
-	App   *fiber.App
-	Redis *redigo.Client
+	DB     *gorm.DB
+	App    *fiber.App
+	Redis  *redigo.Client
+	Bundle *lang.Bundle
 }
 
 func Bootstrap(cfg *BootstrapConfig) {
@@ -37,9 +39,16 @@ func Bootstrap(cfg *BootstrapConfig) {
 	userHandler := handler.NewUserHandler(userUsecase, permissionAccessStorage)
 	accessHandler := handler.NewRoleAccessHandler(accessUsecase)
 
-	// Setup Middleware
+	// Setup Default Middlewares
 	requestLoggerMiddleware := middleware.RequestLoggerMiddleware()
-	api := cfg.App.Group("/api", requestLoggerMiddleware)
+	appLocaleMiddleware := middleware.AppLocaleMiddleware(cfg.Bundle)
+	routerWithDefaultMiddlewares := cfg.App.Group("", requestLoggerMiddleware, appLocaleMiddleware)
+
+	// Health Route
+	healthRoute := delivery.NewHealtRoute(routerWithDefaultMiddlewares)
+	healthRoute.Setup()
+
+	api := routerWithDefaultMiddlewares.Group("/api")
 
 	// Setup Route
 	throttleStorage := fiberredis.NewFromConnection(cfg.Redis)

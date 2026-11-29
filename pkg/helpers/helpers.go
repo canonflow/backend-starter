@@ -88,3 +88,12 @@ func RemoveDuplicates[T comparable](slice []T) []T {
 
 	return result
 }
+
+func GetDefault[T string | int](origin T, def T) T {
+	var zero T
+	if origin == zero {
+		return def
+	}
+
+	return origin
+}
