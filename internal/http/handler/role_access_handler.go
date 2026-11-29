@@ -3,7 +3,7 @@ package handler
 import (
 	"fmt"
 
-	appContext "github.com/canonflow/backend-starter/internal/app/context"
+	"github.com/canonflow/backend-starter/internal/app/facade"
 	"github.com/canonflow/backend-starter/internal/domain/access/dto"
 	usecase "github.com/canonflow/backend-starter/internal/domain/access/usecase"
 	"github.com/canonflow/backend-starter/pkg/response"
@@ -30,16 +30,14 @@ func (h *RoleAccessHandler) ListOfRole(ctx fiber.Ctx) error {
 	payload := new(dto.ListRoleRequest)
 
 	if err := ctx.Bind().Query(payload); err != nil {
-		appContext.LoggerFromContext(ctx.Context()).
-			Info(LogPrefixListRole+" Error parsing query", zap.String("error", err.Error()))
+		facade.LogInfo(ctx.Context(), LogPrefixListRole+" Error parsing query", zap.String("error", err.Error()))
 		return err
 	}
 
-	appContext.LoggerFromContext(ctx.Context()).
-		Info(LogPrefixListRole+" Payload",
-			zap.Any("payload", payload),
-			zap.String("request_uri", string(ctx.Request().URI().QueryString())),
-		)
+	facade.LogInfo(ctx.Context(), LogPrefixListRole+" Payload",
+		zap.Any("payload", payload),
+		zap.String("request_uri", string(ctx.Request().URI().QueryString())),
+	)
 	roles, pagination, err := h.RoleAccessUsecase.ListRole(
 		ctx.Context(),
 		payload.Limit,
@@ -51,13 +49,15 @@ func (h *RoleAccessHandler) ListOfRole(ctx fiber.Ctx) error {
 		true,
 	)
 	if err != nil {
-		appContext.LoggerFromContext(ctx.Context()).
-			Info(
-				fmt.Sprintf(LogPrefixListRole+" Error while getting role from usecase"),
-				zap.String("error", err.Error()),
-			)
+		facade.LogInfo(ctx.Context(), fmt.Sprintf(LogPrefixListRole+" Error while getting role from usecase"),
+			zap.String("error", err.Error()),
+		)
 		return ctx.Status(fiber.StatusInternalServerError).
-			JSON(response.Error(ErrCodeList, "Internal Server Error", "-"))
+			JSON(response.Error(
+				ErrCodeList,
+				facade.Trans(ctx.Context(), "general.errors.500"),
+				"-"),
+			)
 	}
 
 	r := response.Success(roles, &response.Meta{

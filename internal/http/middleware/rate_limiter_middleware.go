@@ -40,7 +40,11 @@ func Throttle(cfg ThrottleConfig) fiber.Handler {
 		},
 		LimitReached: func(c fiber.Ctx) error {
 			return c.Status(fiber.StatusTooManyRequests).
-				JSON(response.Error("TOO_MANY_REQUESTS", "Too many attempts. Please try again later.", "-"))
+				JSON(response.Error(
+					"TOO_MANY_REQUESTS",
+					"Too many attempts. Please try again later.",
+					"-"),
+				)
 		},
 		LimiterMiddleware: limiter.SlidingWindow{}, // avoids the fixed-window burst problem
 	})

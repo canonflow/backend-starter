@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	appContext "github.com/canonflow/backend-starter/internal/app/context"
+	"github.com/canonflow/backend-starter/internal/app/facade"
 	permissionRepository "github.com/canonflow/backend-starter/internal/app/permission/repository"
 	appVars "github.com/canonflow/backend-starter/internal/app/vars"
 	"github.com/canonflow/backend-starter/pkg/helpers"
@@ -46,7 +47,11 @@ func Permission(cfg PermissionConfig, resource on, resources ...on) fiber.Handle
 
 		if !ok {
 			return ctx.Status(fiber.StatusForbidden).
-				JSON(response.Error("FORBIDDEN", "Forbidden", "-"))
+				JSON(response.Error(
+					"FORBIDDEN",
+					facade.Trans(ctx.Context(), "general.errors.403"),
+					"-"),
+				)
 		}
 
 		pass, err := cfg.PermissionAccess.HasPermission(
@@ -57,7 +62,11 @@ func Permission(cfg PermissionConfig, resource on, resources ...on) fiber.Handle
 
 		if !pass || err != nil {
 			return ctx.Status(fiber.StatusForbidden).
-				JSON(response.Error("FORBIDDEN", "Forbidden", "-"))
+				JSON(response.Error(
+					"FORBIDDEN",
+					facade.Trans(ctx.Context(), "general.errors.403"),
+					"-"),
+				)
 		}
 
 		return ctx.Next()
