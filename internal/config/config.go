@@ -136,9 +136,9 @@ func loadConfig() {
 		cfg.AppHost = os.Getenv("APP_HOST")
 		cfg.AppKey = os.Getenv("APP_KEY")
 		cfg.LogLevel = os.Getenv("LOG_LEVEL")
-		cfg.CORSAllowCredentials = helpers.Parser(
+		cfg.FiberPreforkEnabled = helpers.Parser(
 			strconv.ParseBool,
-			os.Getenv("FIBER_PREFORK_ENALBED"),
+			os.Getenv("FIBER_PREFORK_ENABLED"),
 			false,
 		)
 		cfg.BcryptCost = helpers.Parser(
