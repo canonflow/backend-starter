@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	appContext "github.com/canonflow/backend-starter/internal/app/context"
+	"github.com/canonflow/backend-starter/internal/app/facade"
 	appVars "github.com/canonflow/backend-starter/internal/app/vars"
 	"github.com/canonflow/backend-starter/pkg"
 	"github.com/canonflow/backend-starter/pkg/response"
@@ -13,7 +14,6 @@ import (
 func AuthMiddleware(jwtSecret string) fiber.Handler {
 	return func(ctx fiber.Ctx) error {
 		ctxWrapper := appContext.NewFiberContextWrapper(ctx)
-		trans := appContext.TranslatorFromContext(ctx.Context())
 
 		token, err := ctxWrapper.GetToken()
 
@@ -21,7 +21,7 @@ func AuthMiddleware(jwtSecret string) fiber.Handler {
 			return ctx.Status(fiber.StatusUnauthorized).
 				JSON(response.Error(
 					"UNAUTHORIZED_ACCESS",
-					trans.Get("general.errors.401"),
+					facade.Trans(ctx.Context(), "general.errors.401"),
 					"-"),
 				)
 		}
@@ -32,14 +32,14 @@ func AuthMiddleware(jwtSecret string) fiber.Handler {
 				return ctx.Status(fiber.StatusUnauthorized).
 					JSON(response.Error(
 						"TOKEN_EXPIRED",
-						trans.Get("auth.token_expired"),
+						facade.Trans(ctx.Context(), "auth.token_expired"),
 						"-"),
 					)
 			}
 			return ctx.Status(fiber.StatusUnauthorized).
 				JSON(response.Error(
 					"UNAUTHORIZED_ACCESS",
-					trans.Get("general.errors.401"),
+					facade.Trans(ctx.Context(), "general.errors.401"),
 					"-"),
 				)
 		}
@@ -49,7 +49,7 @@ func AuthMiddleware(jwtSecret string) fiber.Handler {
 			return ctx.Status(fiber.StatusUnauthorized).
 				JSON(response.Error(
 					"UNAUTHORIZED_ACCESS",
-					trans.Get("general.errors.401"),
+					facade.Trans(ctx.Context(), "general.errors.401"),
 					"-"),
 				)
 		}
@@ -59,7 +59,7 @@ func AuthMiddleware(jwtSecret string) fiber.Handler {
 			return ctx.Status(fiber.StatusUnauthorized).
 				JSON(response.Error(
 					"UNAUTHORIZED_ACCESS",
-					trans.Get("general.errors.401"),
+					facade.Trans(ctx.Context(), "general.errors.401"),
 					"-"),
 				)
 		}

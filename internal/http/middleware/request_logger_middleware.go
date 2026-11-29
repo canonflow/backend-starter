@@ -4,6 +4,7 @@ import (
 	"time"
 
 	appContext "github.com/canonflow/backend-starter/internal/app/context"
+	"github.com/canonflow/backend-starter/internal/app/facade"
 	"github.com/gofiber/fiber/v3"
 	"go.uber.org/zap"
 )
@@ -17,8 +18,7 @@ func RequestLoggerMiddleware() fiber.Handler {
 		err := c.Next()
 
 		duration := time.Since(start)
-		logger := appContext.LoggerFromContext(c.Context())
-		logger.Info("[REQUEST LOGGER] request completed",
+		facade.LogInfo(ctx, "[REQUEST LOGGER] request completed",
 			zap.String("method", c.Method()),
 			zap.String("path", c.Path()),
 			zap.Int("status", c.Response().StatusCode()),
