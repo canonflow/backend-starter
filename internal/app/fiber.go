@@ -6,9 +6,8 @@ import (
 	"strings"
 
 	"github.com/bytedance/sonic"
-	appContext "github.com/canonflow/backend-starter/internal/app/context"
+	"github.com/canonflow/backend-starter/internal/app/facade"
 	"github.com/canonflow/backend-starter/internal/config"
-	"github.com/canonflow/backend-starter/pkg/response"
 	goValidator "github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
@@ -40,8 +39,13 @@ func NewFiber() *fiber.App {
 				codeMessage = formatCodeErrMessage(message)
 			}
 
-			return ctx.Status(code).
-				JSON(response.Error(codeMessage, message, "_"))
+			return facade.BuildResponse[any]().
+				WithStatus(code).
+				WithError(
+					codeMessage,
+					message,
+					"_",
+				).JSON(ctx)
 		},
 	})
 
@@ -49,8 +53,7 @@ func NewFiber() *fiber.App {
 	app.Use(recover.New(recover.Config{
 		EnableStackTrace: true,
 		StackTraceHandler: func(ctx fiber.Ctx, e interface{}) {
-			logger := appContext.LoggerFromContext(ctx.Context())
-			logger.Error(fmt.Sprintf("[0000] Panic Occured: %v", e))
+			facade.LogError(ctx.Context(), fmt.Sprintf("[0000] Panic Occured: %v", e))
 		},
 	}))
 

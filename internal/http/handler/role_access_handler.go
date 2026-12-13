@@ -6,6 +6,7 @@ import (
 	"github.com/canonflow/backend-starter/internal/app/facade"
 	"github.com/canonflow/backend-starter/internal/domain/access/dto"
 	usecase "github.com/canonflow/backend-starter/internal/domain/access/usecase"
+	"github.com/canonflow/backend-starter/internal/domain/user/model"
 	"github.com/canonflow/backend-starter/pkg/response"
 	"github.com/gofiber/fiber/v3"
 	"go.uber.org/zap"
@@ -52,18 +53,22 @@ func (h *RoleAccessHandler) ListOfRole(ctx fiber.Ctx) error {
 		facade.LogInfo(ctx.Context(), fmt.Sprintf(LogPrefixListRole+" Error while getting role from usecase"),
 			zap.String("error", err.Error()),
 		)
-		return ctx.Status(fiber.StatusInternalServerError).
-			JSON(response.Error(
+
+		return facade.BuildResponse[any]().
+			WithStatus(fiber.StatusInternalServerError).
+			WithError(
 				ErrCodeList,
 				facade.Trans(ctx.Context(), "general.errors.500"),
-				"-"),
-			)
+				"-",
+			).
+			JSON(ctx)
 	}
 
-	r := response.Success(roles, &response.Meta{
-		Pagination: pagination,
-	})
-
-	return ctx.Status(fiber.StatusOK).
-		JSON(r)
+	return facade.BuildResponse[[]model.Role]().
+		WithData(roles).
+		WithMeta(&response.Meta{
+			Pagination: pagination,
+		}).
+		WithStatus(fiber.StatusOK).
+		JSON(ctx)
 }

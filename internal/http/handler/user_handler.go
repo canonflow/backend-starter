@@ -152,8 +152,7 @@ func (h *UserHandler) SignIn(ctx fiber.Ctx) error {
 	}
 
 	// Set Access Token to HTTP-Only Cookie
-	wrapper := appContext.NewFiberContextWrapper(ctx)
-	wrapper.SetToken(tokenString, config.Get[uint](config.JWTDurationInMinute))
+	facade.SetAuthToken(ctx, tokenString, config.Get[uint](config.JWTDurationInMinute))
 
 	// Assign the access token
 	user.AccessToken = tokenString
@@ -165,9 +164,7 @@ func (h *UserHandler) SignIn(ctx fiber.Ctx) error {
 }
 
 func (h *UserHandler) SignOut(ctx fiber.Ctx) error {
-	ctxWrapper := appContext.NewFiberContextWrapper(ctx)
-
-	ctxWrapper.DeleteToken()
+	facade.DeleteAuthToken(ctx)
 
 	return facade.BuildResponse[string]().
 		WithStatus(fiber.StatusOK).
@@ -176,9 +173,7 @@ func (h *UserHandler) SignOut(ctx fiber.Ctx) error {
 }
 
 func (h *UserHandler) Me(ctx fiber.Ctx) error {
-	ctxWrapper := appContext.NewFiberContextWrapper(ctx)
-
-	userId, ok := appContext.GetLocal[int](ctxWrapper, appVars.JWTUserIDKey)
+	userId, ok := facade.Get[int](ctx, appVars.JWTUserIDKey)
 
 	if !ok {
 		return facade.BuildResponse[any]().
