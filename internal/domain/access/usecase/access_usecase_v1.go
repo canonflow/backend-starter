@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/bytedance/sonic"
-	cacheFacade "github.com/canonflow/backend-starter/internal/app/cache"
 	cacheRepo "github.com/canonflow/backend-starter/internal/app/cache/repository"
+	"github.com/canonflow/backend-starter/internal/app/facade"
 	accessRepo "github.com/canonflow/backend-starter/internal/domain/access/repository"
 	"github.com/canonflow/backend-starter/internal/domain/user/model"
 	"github.com/canonflow/backend-starter/pkg/helpers"
@@ -75,7 +75,7 @@ func (u *RoleAccessUsecaseV1) ListRole(ctx context.Context, limit, page int, sea
 	key := buildCacheListKey(limit, page, searchFrom, searchValue, sortBy, sort, withPermission)
 
 	// cached, err := u.Rdb.Get(context, key).Result()
-	cached, err := cacheFacade.GetFromCache(
+	cached, err := facade.GetFromCache(
 		ctx,
 		u.CacheRepo,
 		RoleCacheKeyPrefix,
