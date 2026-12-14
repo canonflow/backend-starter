@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/canonflow/backend-starter/pkg/response"
+	"github.com/canonflow/backend-starter/internal/app/facade"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/limiter"
 )
@@ -39,12 +39,14 @@ func Throttle(cfg ThrottleConfig) fiber.Handler {
 			return fmt.Sprintf("throttle:%s:%s", prefix, keyGen(c))
 		},
 		LimitReached: func(c fiber.Ctx) error {
-			return c.Status(fiber.StatusTooManyRequests).
-				JSON(response.Error(
+			return facade.BuildResponse[any]().
+				WithStatus(fiber.StatusTooManyRequests).
+				WithError(
 					"TOO_MANY_REQUESTS",
-					"Too many attempts. Please try again later.",
-					"-"),
-				)
+					facade.Trans(c.Context(), "general.errors.429"),
+					"-",
+				).
+				JSON(c)
 		},
 		LimiterMiddleware: limiter.SlidingWindow{}, // avoids the fixed-window burst problem
 	})
