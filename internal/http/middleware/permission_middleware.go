@@ -3,12 +3,10 @@ package middleware
 import (
 	"fmt"
 
-	appContext "github.com/canonflow/backend-starter/internal/app/context"
 	"github.com/canonflow/backend-starter/internal/app/facade"
 	permissionRepository "github.com/canonflow/backend-starter/internal/app/permission/repository"
 	appVars "github.com/canonflow/backend-starter/internal/app/vars"
 	"github.com/canonflow/backend-starter/pkg/helpers"
-	"github.com/canonflow/backend-starter/pkg/response"
 	"github.com/gofiber/fiber/v3"
 )
 
@@ -42,16 +40,17 @@ func Permission(cfg PermissionConfig, resource on, resources ...on) fiber.Handle
 
 		data = helpers.RemoveDuplicates(data)
 
-		ctxWrapper := appContext.NewFiberContextWrapper(ctx)
-		userId, ok := appContext.GetLocal[int](ctxWrapper, appVars.JWTUserIDKey)
+		userId, ok := facade.Get[int](ctx, appVars.JWTUserIDKey)
 
 		if !ok {
-			return ctx.Status(fiber.StatusForbidden).
-				JSON(response.Error(
+			return facade.BuildResponse[any]().
+				WithStatus(fiber.StatusForbidden).
+				WithError(
 					"FORBIDDEN",
 					facade.Trans(ctx.Context(), "general.errors.403"),
-					"-"),
-				)
+					"-",
+				).
+				JSON(ctx)
 		}
 
 		pass, err := cfg.PermissionAccess.HasPermission(
@@ -61,12 +60,14 @@ func Permission(cfg PermissionConfig, resource on, resources ...on) fiber.Handle
 		)
 
 		if !pass || err != nil {
-			return ctx.Status(fiber.StatusForbidden).
-				JSON(response.Error(
+			return facade.BuildResponse[any]().
+				WithStatus(fiber.StatusForbidden).
+				WithError(
 					"FORBIDDEN",
 					facade.Trans(ctx.Context(), "general.errors.403"),
-					"-"),
-				)
+					"-",
+				).
+				JSON(ctx)
 		}
 
 		return ctx.Next()
