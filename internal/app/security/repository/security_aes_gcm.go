@@ -10,6 +10,8 @@ import (
 
 type aesGcmSecurity struct{}
 
+var _ ISecurity = (*aesGcmSecurity)(nil) // Compile Check
+
 func NewAesGCMSecurity() ISecurity {
 	return &aesGcmSecurity{}
 }
