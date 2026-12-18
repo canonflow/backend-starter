@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestEncryptDecrypt_Valid(t *testing.T) {
+func TestEncryptDecryptAECCBC_Valid(t *testing.T) {
 	security := repository.NewAESCBCSecurity()
 	key := "giY9sbzrjCj6PMEFVE5VNBhKesbzdu5N1RRAZbHN6io=" // pragma: allow secrets
 	message := "test@example.com"
