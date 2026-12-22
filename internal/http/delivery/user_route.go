@@ -2,6 +2,7 @@ package delivery
 
 import (
 	permissionRepository "github.com/canonflow/backend-starter/internal/app/permission/repository"
+	"github.com/canonflow/backend-starter/internal/app/session"
 	"github.com/canonflow/backend-starter/internal/config"
 	"github.com/canonflow/backend-starter/internal/http/handler"
 	"github.com/canonflow/backend-starter/internal/http/middleware"
@@ -15,6 +16,7 @@ type UserRoute struct {
 	UserHandler      *handler.UserHandler
 	ThrottleStorage  *fiberRedis.Storage
 	PermissionAccess permissionRepository.IPermissionAccess
+	Session          *session.Session
 }
 
 func NewUserRoute(
@@ -22,12 +24,14 @@ func NewUserRoute(
 	userHandler *handler.UserHandler,
 	redisClient *fiberRedis.Storage,
 	permissionAccess permissionRepository.IPermissionAccess,
+	session *session.Session,
 ) *UserRoute {
 	return &UserRoute{
 		App:              app,
 		UserHandler:      userHandler,
 		ThrottleStorage:  redisClient,
 		PermissionAccess: permissionAccess,
+		Session:          session,
 	}
 }
 
@@ -55,7 +59,7 @@ func (r *UserRoute) Setup() {
 		r.UserHandler.SignIn,
 	)
 
-	authMiddleware := middleware.AuthMiddleware(config.Get[string](config.AppKey))
+	authMiddleware := middleware.AuthMiddleware(config.Get[string](config.AppKey), r.Session)
 	authPath := userV1Path.Group("", authMiddleware)
 
 	authPath.Get(

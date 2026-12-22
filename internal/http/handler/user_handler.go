@@ -3,10 +3,12 @@ package handler
 import (
 	"errors"
 	"fmt"
+	"time"
 
 	appContext "github.com/canonflow/backend-starter/internal/app/context"
 	"github.com/canonflow/backend-starter/internal/app/facade"
 	permissionRepository "github.com/canonflow/backend-starter/internal/app/permission/repository"
+	"github.com/canonflow/backend-starter/internal/app/session"
 	appVars "github.com/canonflow/backend-starter/internal/app/vars"
 	"github.com/canonflow/backend-starter/internal/config"
 	"github.com/canonflow/backend-starter/internal/domain/user/dto"
@@ -26,6 +28,9 @@ const (
 	ErrCodeSignInEmail          = "[USR-SI-002]" + " NOT_FOUND"
 	ErrCodeSignInPassword       = "[USR-SI-003]" + " NOT_FOUND"
 	ErrCodeSignInAccessToken    = "[USR-SI-004]" + " INTERNAL_SERVER_ERROR"
+	ErrCodeSignInSession        = "[USR-SI-005]" + " INTERNAL_SERVER_ERROR"
+
+	ErrCodeSignOutSession = "[USE-SO-001]" + " INTERNAL_SERVER_ERROR"
 
 	LogPrefixMe = "[USR-ME]"
 
@@ -36,12 +41,18 @@ const (
 type UserHandler struct {
 	UserUsecase      usecase.IUserUsecase
 	PermissionAccess permissionRepository.IPermissionAccess
+	Session          *session.Session
 }
 
-func NewUserHandler(userUsecase usecase.IUserUsecase, permissionAccess permissionRepository.IPermissionAccess) *UserHandler {
+func NewUserHandler(
+	userUsecase usecase.IUserUsecase,
+	permissionAccess permissionRepository.IPermissionAccess,
+	session *session.Session,
+) *UserHandler {
 	return &UserHandler{
 		UserUsecase:      userUsecase,
 		PermissionAccess: permissionAccess,
+		Session:          session,
 	}
 }
 
@@ -157,6 +168,21 @@ func (h *UserHandler) SignIn(ctx fiber.Ctx) error {
 	// Assign the access token
 	user.AccessToken = tokenString
 
+	if config.Get[bool](config.AuthSessionEnabled) {
+		ttl := time.Minute * time.Duration(int(config.Get[uint](config.JWTDurationInMinute)))
+		err := h.Session.Set(ctx.Context(), tokenString, string(user.ID), ttl)
+		if err != nil {
+			return facade.BuildResponse[any]().
+				WithStatus(fiber.StatusInternalServerError).
+				WithError(
+					ErrCodeSignInSession,
+					facade.Trans(ctx.Context(), "general.errors.500"),
+					"-",
+				).
+				JSON(ctx)
+		}
+	}
+
 	return facade.BuildResponse[*model.User]().
 		WithStatus(fiber.StatusOK).
 		WithData(user).
@@ -164,7 +190,25 @@ func (h *UserHandler) SignIn(ctx fiber.Ctx) error {
 }
 
 func (h *UserHandler) SignOut(ctx fiber.Ctx) error {
+	token, err := facade.GetAuthToken(ctx)
+	if err != nil {
+		return err
+	}
 	facade.DeleteAuthToken(ctx)
+
+	if config.Get[bool](config.AuthSessionEnabled) {
+		err := h.Session.Logout(ctx.Context(), token)
+		if err != nil {
+			return facade.BuildResponse[any]().
+				WithStatus(fiber.StatusInternalServerError).
+				WithError(
+					ErrCodeSignOutSession,
+					facade.Trans(ctx.Context(), "general.errors.500"),
+					"-",
+				).
+				JSON(ctx)
+		}
+	}
 
 	return facade.BuildResponse[string]().
 		WithStatus(fiber.StatusOK).

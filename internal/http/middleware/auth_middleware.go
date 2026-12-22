@@ -4,12 +4,14 @@ import (
 	"errors"
 
 	"github.com/canonflow/backend-starter/internal/app/facade"
+	"github.com/canonflow/backend-starter/internal/app/session"
 	appVars "github.com/canonflow/backend-starter/internal/app/vars"
+	"github.com/canonflow/backend-starter/internal/config"
 	"github.com/canonflow/backend-starter/pkg"
 	"github.com/gofiber/fiber/v3"
 )
 
-func AuthMiddleware(jwtSecret string) fiber.Handler {
+func AuthMiddleware(jwtSecret string, session *session.Session) fiber.Handler {
 	return func(ctx fiber.Ctx) error {
 		token, err := facade.GetAuthToken(ctx)
 
@@ -22,6 +24,20 @@ func AuthMiddleware(jwtSecret string) fiber.Handler {
 					"-",
 				).
 				JSON(ctx)
+		}
+
+		if config.Get[bool](config.AuthSessionEnabled) {
+			_, err := session.Validate(ctx.Context(), token)
+			if err != nil {
+				return facade.BuildResponse[any]().
+					WithStatus(fiber.StatusUnauthorized).
+					WithError(
+						"UNAUTHORIZED_ACCESS",
+						facade.Trans(ctx.Context(), "general.errors.401"),
+						"-",
+					).
+					JSON(ctx)
+			}
 		}
 
 		claims, err := pkg.ParseToken(token, jwtSecret)
