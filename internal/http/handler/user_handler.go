@@ -30,7 +30,7 @@ const (
 	ErrCodeSignInAccessToken    = "[USR-SI-004]" + " INTERNAL_SERVER_ERROR"
 	ErrCodeSignInSession        = "[USR-SI-005]" + " INTERNAL_SERVER_ERROR"
 
-	ErrCodeSignOutSession = "[USE-SO-001]" + " INTERNAL_SERVER_ERROR"
+	ErrCodeSignOutSession = "[USR-SO-001]" + " INTERNAL_SERVER_ERROR"
 
 	LogPrefixMe = "[USR-ME]"
 
